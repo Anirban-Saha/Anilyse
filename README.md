@@ -45,8 +45,8 @@ A full-featured CLI tool written in Java that bundles your codebase into a struc
 #### macOS / Linux
 
 ```bash
-git clone https://github.com/Anirban-Saha/anilyse.git
-cd anilyse
+git clone https://github.com/Anirban-Saha/Anilyse.git
+cd Anilyse
 chmod +x install.sh
 ./install.sh
 ```
@@ -66,8 +66,8 @@ source ~/.zshrc
 #### Windows
 
 ```powershell
-git clone https://github.com/Anirban-Saha/anilyse.git
-cd anilyse
+git clone https://github.com/Anirban-Saha/Anilyse.git
+cd Anilyse
 .\install.bat
 ```
 
@@ -82,8 +82,8 @@ The command will be available immediately in any new terminal.
 ### Manual Installation
 
 ```bash
-git clone https://github.com/Anirban-Saha/anilyse.git
-cd anilyse
+git clone https://github.com/Anirban-Saha/Anilyse.git
+cd Anilyse
 mvn clean package
 ```
 
@@ -260,8 +260,8 @@ All findings are **automatically redacted** in the output with `[REDACTED]` mark
 
 ```bash
 # Clone the repository
-git clone https://github.com/Anirban-Saha/anilyse.git
-cd anilyse
+git clone https://github.com/Anirban-Saha/Anilyse.git
+cd Anilyse
 
 # Build fat JAR (includes all dependencies)
 mvn clean package
@@ -416,8 +416,8 @@ MIT License - see LICENSE file for details
 
 ## Support
 
-- 🐛 **Issues**: [GitHub Issues](https://github.com/Anirban-Saha/anilyse/issues)
-- 💬 **Discussions**: [GitHub Discussions](https://github.com/Anirban-Saha/anilyse/discussions)
+- 🐛 **Issues**: [GitHub Issues](https://github.com/Anirban-Saha/Anilyse/issues)
+- 💬 **Discussions**: [GitHub Discussions](https://github.com/Anirban-Saha/Anilyse/discussions)
 - 📧 **Email**: anirbansaha0101@gmail.com
 
 ---
