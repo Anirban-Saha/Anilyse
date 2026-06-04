@@ -5,6 +5,7 @@ import com.anilyse.engine.CrawlManifest;
 import com.anilyse.engine.ContextBuilder;
 import com.anilyse.render.RenderMode;
 import com.anilyse.render.Emitter;
+import com.anilyse.utils.ContentOptimizer;
 import com.anilyse.vault.SecretSentinel;
 import com.anilyse.display.Ink;
 import picocli.CommandLine;
@@ -21,8 +22,24 @@ import java.util.concurrent.Callable;
 
 @Command(
     name = "anilyse",
-    version = "anilyse 1.0.0",
-    description = {
+    version = "anilyse 1.1.1",
+    customSynopsis = {
+        "",
+        "@|bold Usage:|@ anilyse @|yellow <path>|@ [@|cyan options|@]",
+        "",
+        "@|bold Quick Start:|@",
+        "  anilyse .                    @|faint # Compile current directory|@",
+        "  anilyse ~/my-project         @|faint # Compile specific project|@",
+        "  anilyse . --mode prose       @|faint # Markdown output|@",
+        "",
+        "@|bold More Help:|@",
+        "  anilyse @|cyan --help-examples|@   @|faint # Usage examples|@",
+        "  anilyse @|cyan --help-formats|@    @|faint # Output format details|@",
+        "  anilyse @|cyan --help-filters|@    @|faint # Filtering options|@",
+        "  anilyse @|cyan --help-security|@   @|faint # Security scanning info|@",
+        ""
+    },
+    header = {
         "",
         "@|bold,green  █████╗ ███╗   ██╗██╗██╗  ██╗   ██╗███████╗███████╗|@",
         "@|bold,green ██╔══██╗████╗  ██║██║██║  ╚██╗ ██╔╝██╔════╝██╔════╝|@",
@@ -31,15 +48,13 @@ import java.util.concurrent.Callable;
         "@|bold,green ██║  ██║██║ ╚████║██║███████╗██║   ███████║███████╗|@",
         "@|bold,green ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚══════╝╚═╝   ╚══════╝╚══════╝|@",
         "",
-        "  @|faint Give your AI a full view of your project.|@  @|yellow v1.0.0|@",
-        "",
-        "  Usage: anilyse [<path>] [options]",
-        "  More:  anilyse --help-examples | --help-formats | --help-filters | --help-security",
+        "  @|faint Give your AI a full view of your project.|@  @|yellow v1.1.1|@",
         ""
     },
     mixinStandardHelpOptions = true,
-    optionListHeading = "%n@|bold Options:|@%n",
-    sortOptions = false
+    optionListHeading = "%n@|bold Common Options:|@%n",
+    sortOptions = false,
+    showDefaultValues = true
 )
 public class CLI implements Callable<Integer> {
 
@@ -177,6 +192,17 @@ public class CLI implements Callable<Integer> {
         Ink.printBanner();
 
         Path root = Paths.get(targetPath).toAbsolutePath().normalize();
+        
+        // Interactive mode selection if not specified
+        if (mode.equals("digest")) {
+            // Check if user explicitly set mode or it's just the default
+            // If it's the default, prompt for selection
+            String selectedMode = promptForMode();
+            if (selectedMode != null) {
+                mode = selectedMode;
+            }
+        }
+        
         RenderMode renderMode = RenderMode.from(mode);
         LocalDate sinceDate = since != null ? LocalDate.parse(since) : null;
 
@@ -223,6 +249,37 @@ public class CLI implements Callable<Integer> {
         Ink.endPhase("Context compiled -- " + manifest.entries().size() + " files, "
             + String.format("%,d", compiled.length() / 4) + " est. tokens");
 
+        // -- Phase 3.5: Optimize (user prompt) --
+        double sizeMB = ContentOptimizer.getContentSizeMB(compiled);
+        if (ContentOptimizer.shouldOptimize(sizeMB)) {
+            Ink.startPhase("OPTIMIZE", "Optimizing content...");
+            
+            String optimized;
+            switch (renderMode) {
+                case DIGEST:
+                    optimized = ContentOptimizer.optimizeXmlContent(compiled);
+                    break;
+                case PROSE:
+                    optimized = ContentOptimizer.optimizeMarkdownContent(compiled);
+                    break;
+                case RAW:
+                    optimized = ContentOptimizer.optimizePlainContent(compiled);
+                    break;
+                default:
+                    throw new IllegalStateException("Unexpected render mode: " + renderMode);
+            }
+            
+            double newSizeMB = ContentOptimizer.getContentSizeMB(optimized);
+            long originalBytes = ContentOptimizer.getContentSizeBytes(compiled);
+            long optimizedBytes = ContentOptimizer.getContentSizeBytes(optimized);
+            double reductionPercent = ((double)(originalBytes - optimizedBytes) / originalBytes) * 100.0;
+            
+            Ink.endPhase(String.format("Optimized from %.2f MB to %.2f MB (%.1f%% reduction)",
+                sizeMB, newSizeMB, reductionPercent));
+            compiled = optimized;
+            Ink.println("");
+        }
+
         // -- Phase 4: Emit --
         String resolvedPath = resolveOutputPath(renderMode);
         Ink.startPhase("EMIT", "Writing context to disk...");
@@ -256,6 +313,106 @@ public class CLI implements Callable<Integer> {
 
         return 0;
     }
+    // -- Interactive mode selector --
+    
+    private String promptForMode() {
+        System.out.println();
+        System.out.println("  Select output format:");
+        System.out.println();
+        
+        String[] modes = {"digest", "prose", "raw"};
+        String[] descriptions = {
+            "XML format - Best for AI parsing accuracy",
+            "Markdown format - Natural document flow",
+            "Plain text - Minimal tokens, smallest size"
+        };
+        
+        int selected = 0;
+        
+        try {
+            // Enable raw mode for reading arrow keys
+            String[] cmd = {"/bin/sh", "-c", "stty raw </dev/tty"};
+            if (System.getProperty("os.name").toLowerCase().contains("win")) {
+                // Windows doesn't support stty, use simpler approach
+                return promptForModeSimple(modes, descriptions);
+            }
+            
+            Runtime.getRuntime().exec(cmd).waitFor();
+            
+            while (true) {
+                // Clear and redraw menu
+                System.out.print("\033[2J\033[H"); // Clear screen
+                System.out.println();
+                System.out.println("  Select output format (use arrow keys, press Enter to confirm):");
+                System.out.println();
+                
+                for (int i = 0; i < modes.length; i++) {
+                    if (i == selected) {
+                        System.out.println("  > " + modes[i] + " - " + descriptions[i]);
+                    } else {
+                        System.out.println("    " + modes[i] + " - " + descriptions[i]);
+                    }
+                }
+                System.out.println();
+                
+                int c = System.in.read();
+                
+                if (c == 27) { // ESC sequence
+                    System.in.read(); // skip [
+                    int arrow = System.in.read();
+                    if (arrow == 65) { // Up arrow
+                        selected = (selected - 1 + modes.length) % modes.length;
+                    } else if (arrow == 66) { // Down arrow
+                        selected = (selected + 1) % modes.length;
+                    }
+                } else if (c == 10 || c == 13) { // Enter
+                    break;
+                }
+            }
+            
+            // Restore terminal
+            cmd = new String[]{"/bin/sh", "-c", "stty cooked </dev/tty"};
+            Runtime.getRuntime().exec(cmd).waitFor();
+            
+            System.out.println("  Selected: " + modes[selected]);
+            System.out.println();
+            return modes[selected];
+            
+        } catch (Exception e) {
+            // Fallback to simple prompt
+            return promptForModeSimple(modes, descriptions);
+        }
+    }
+    
+    private String promptForModeSimple(String[] modes, String[] descriptions) {
+        System.out.println("  1. " + modes[0] + " - " + descriptions[0]);
+        System.out.println("  2. " + modes[1] + " - " + descriptions[1]);
+        System.out.println("  3. " + modes[2] + " - " + descriptions[2]);
+        System.out.println();
+        System.out.print("  Enter choice (1-3) or press Enter for default [1]: ");
+        System.out.flush();
+        
+        try {
+            java.io.BufferedReader reader = new java.io.BufferedReader(
+                new java.io.InputStreamReader(System.in));
+            String input = reader.readLine();
+            System.out.println();
+            
+            if (input == null || input.trim().isEmpty()) {
+                return modes[0]; // default
+            }
+            
+            int choice = Integer.parseInt(input.trim());
+            if (choice >= 1 && choice <= 3) {
+                return modes[choice - 1];
+            }
+            
+            return modes[0]; // default on invalid input
+        } catch (Exception e) {
+            return modes[0]; // default on error
+        }
+    }
+
 
     // -- File picker / path resolution --
 

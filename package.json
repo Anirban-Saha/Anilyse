@@ -1,6 +1,6 @@
 {
   "name": "anilyse",
-  "version": "1.0.0",
+  "version": "1.1.1",
   "description": "Pack your entire repository into a single AI-ready file. Like repomix, but with a better CLI.",
   "main": "dist/index.js",
   "bin": {

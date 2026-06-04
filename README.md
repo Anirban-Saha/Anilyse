@@ -87,9 +87,9 @@ cd Anilyse
 mvn clean package
 ```
 
-The JAR will be at `target/anilyse-1.0.0.jar`. Run it directly:
+The JAR will be at `target/anilyse-1.1.1.jar`. Run it directly:
 ```bash
-java -jar target/anilyse-1.0.0.jar <path>
+java -jar target/anilyse-1.1.1.jar <path>
 ```
 
 ---
@@ -202,7 +202,7 @@ Structured XML with rich metadata. Best for AI parsing accuracy.
 <?xml version="1.0" encoding="UTF-8"?>
 <repository>
   <metadata>
-    <generated-by>anilyse v1.0.0</generated-by>
+    <generated-by>anilyse v1.1.1</generated-by>
     <timestamp>2025-05-24 10:30:00</timestamp>
     <file-count>42</file-count>
   </metadata>
@@ -267,10 +267,10 @@ cd Anilyse
 mvn clean package
 
 # The JAR is at:
-# target/anilyse-1.0.0.jar
+# target/anilyse-1.1.1.jar
 
 # Run it:
-java -jar target/anilyse-1.0.0.jar --help
+java -jar target/anilyse-1.1.1.jar --help
 ```
 
 ---

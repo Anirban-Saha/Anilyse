@@ -22,7 +22,7 @@ public class Ink {
             "  ========================================================"
         ).reset());
         System.out.println(ansi().fg(GREEN).bold().a(
-            "                      ANILYSE v1.0.0"
+            "                      ANILYSE v1.1.1"
         ).reset());
         System.out.println(ansi().fg(GREEN).bold().a(
             "  ========================================================"
